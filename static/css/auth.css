@@ -145,6 +145,39 @@ body.auth-page nav.navbar {
   box-shadow: 0 0 0 4px rgba(27, 111, 255, 0.12);
 }
 
+.password-input-wrapper input {
+  padding-right: 44px;
+}
+
+.password-input-wrapper input::-ms-reveal,
+.password-input-wrapper input::-ms-clear {
+  display: none;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: var(--ink3, #7A8699);
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.02rem;
+  line-height: 1;
+  transition: color 0.2s ease;
+}
+
+.password-toggle-btn:hover,
+.password-toggle-btn:focus-visible {
+  color: var(--blue, #1B6FFF);
+  outline: none;
+}
+
 /* Buttons */
 .auth-btn {
   border-radius: 12px;

@@ -1,4 +1,5 @@
 from django import forms
+from django.utils import timezone
 from .models import Post
 from accounts.models import Skill
 
@@ -26,6 +27,7 @@ class PostForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['skills_required'].queryset = Skill.objects.all().order_by('name')
+        self.fields['deadline'].widget.attrs['min'] = timezone.localdate().isoformat()
 
         if self.data and 'skills_required' in self.data:
             skill_vals = self.data.getlist('skills_required')
@@ -48,4 +50,15 @@ class PostForm(forms.ModelForm):
             mutable_data = self.data.copy()
             mutable_data.setlist('skills_required', resolved_ids)
             self.data = mutable_data
+
+    def clean_deadline(self):
+        deadline = self.cleaned_data.get('deadline')
+        if deadline:
+            today = timezone.localdate()
+            is_new = not self.instance.pk
+            if deadline < today and (is_new or 'deadline' in self.changed_data):
+                raise forms.ValidationError(
+                    'Deadline cannot be in the past. Please select today or a future date.'
+                )
+        return deadline
 

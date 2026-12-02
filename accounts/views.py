@@ -1,16 +1,42 @@
 import re
+import secrets
+import unicodedata
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.core.mail import send_mail
 from django.conf import settings
 from django.utils import timezone
 
 from .models import Profile, Skill, UserSkill, EmailVerification, SavedSearch
-from posts.models import Post
+
+
+def _build_base_username(first_name, last_name, email=''):
+    """Normalize names into a clean, URL-safe lowercase username base."""
+    def _clean(value):
+        ascii_val = unicodedata.normalize('NFKD', value or '').encode('ascii', 'ignore').decode('ascii')
+        return re.sub(r'[^a-z0-9]+', '_', ascii_val.lower()).strip('_')
+
+    parts = [p for p in (_clean(first_name), _clean(last_name)) if p]
+    base = '_'.join(parts)
+    if not base and email:
+        base = _clean(email.split('@')[0])
+    return (base or 'student')[:130]
+
+
+def _generate_unique_username(first_name, last_name, email=''):
+    """Return a guaranteed case-insensitively unique username."""
+    base = _build_base_username(first_name, last_name, email)
+    if not User.objects.filter(username__iexact=base).exists():
+        return base
+    counter = 1
+    while User.objects.filter(username__iexact=f"{base}_{counter}").exists():
+        counter += 1
+    return f"{base}_{counter}"
 
 
 def _send_verification_email(user, request=None):
@@ -94,26 +120,40 @@ def register(request):
             messages.error(request, msg)
             return render(request, 'accounts/register.html', {'form_data': form_data})
 
-        base_username = f"{first_name.lower()}_{last_name.lower()}"
-        username = base_username
-        counter = 1
-        while User.objects.filter(username=username).exists():
-            username = f"{base_username}_{counter}"
-            counter += 1
+        base_username = _build_base_username(first_name, last_name, email)
+        user = None
+        for attempt in range(5):
+            username = (
+                _generate_unique_username(first_name, last_name, email)
+                if attempt == 0
+                else f"{base_username}_{secrets.token_hex(3)}"
+            )
+            try:
+                with transaction.atomic():
+                    user = User.objects.create_user(
+                        username=username,
+                        email=email,
+                        password=password,
+                        first_name=first_name,
+                        last_name=last_name,
+                    )
+                break
+            except IntegrityError:
+                continue
 
-        user = User.objects.create_user(
-            username=username,
-            email=email,
-            password=password,
-            first_name=first_name,
-            last_name=last_name
-        )
+        if user is None:
+            messages.error(request, 'Could not generate a unique username. Please try again.')
+            return render(request, 'accounts/register.html', {'form_data': form_data})
+
         profile, _ = Profile.objects.get_or_create(user=user)
         profile.is_verified = True
         profile.save()
         _send_verification_email(user, request)
 
-        messages.success(request, 'Account created successfully! You can now login.')
+        messages.success(
+            request,
+            f'Account created successfully! Your username is @{user.username}. You can now login.'
+        )
         return redirect('login')
 
     return render(request, 'accounts/register.html')
@@ -177,17 +217,10 @@ def logout_view(request):
 def my_profile(request):
     profile, created = Profile.objects.get_or_create(user=request.user)
     user_skills = UserSkill.objects.filter(user=request.user).select_related('skill')
-    posts       = Post.objects.filter(author=request.user)
-    from reviews.models import Review
-    reviews = Review.objects.filter(reviewed_user=request.user).select_related('reviewer')
-    rating  = Review.average_for(request.user)
     return render(request, 'accounts/profile.html', {
         'profile':     profile,
         'user_skills': user_skills,
-        'posts':       posts,
         'is_own':      True,
-        'reviews':     reviews,
-        'rating':      rating,
     })
 
 
@@ -196,18 +229,11 @@ def user_profile(request, username):
     viewed_user = get_object_or_404(User, username=username)
     profile, created = Profile.objects.get_or_create(user=viewed_user)
     user_skills = UserSkill.objects.filter(user=viewed_user).select_related('skill')
-    posts       = Post.objects.filter(author=viewed_user)
-    from reviews.models import Review
-    reviews = Review.objects.filter(reviewed_user=viewed_user).select_related('reviewer')
-    rating  = Review.average_for(viewed_user)
     return render(request, 'accounts/profile.html', {
         'profile':     profile,
         'user_skills': user_skills,
-        'posts':       posts,
         'is_own':      False,
         'viewed_user': viewed_user,
-        'reviews':     reviews,
-        'rating':      rating,
     })
 
 

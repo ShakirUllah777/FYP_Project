@@ -736,6 +736,80 @@ footer.landing-footer {
   align-items: center;
   font-size: 0.82rem;
 }
+.footer-creators {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 2rem 0 1.75rem;
+}
+.footer-creators-label {
+  font-family: 'Clash Display', sans-serif;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+.footer-creators-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.creator-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 1rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  transition: border-color 0.2s, background 0.2s;
+}
+.creator-card:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+.creator-name {
+  font-family: 'Clash Display', sans-serif;
+  color: #fff;
+  font-weight: 600;
+  font-size: 1rem;
+  margin-bottom: 0.2rem;
+}
+.creator-email {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.83rem;
+  color: rgba(255, 255, 255, 0.65);
+  text-decoration: none;
+  word-break: break-all;
+  transition: color 0.2s;
+}
+.creator-email:hover {
+  color: #fff;
+}
+.creator-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.creator-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.38rem 0.75rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.creator-link:hover {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
 .social-row {
   display: flex;
   gap: 0.6rem;
@@ -868,6 +942,10 @@ footer.landing-footer {
   .footer-grid {
     grid-template-columns: 1fr;
     gap: 2rem;
+  }
+
+  .footer-creators-grid {
+    grid-template-columns: 1fr;
   }
 
   .footer-bottom {

@@ -326,6 +326,90 @@ $(document).ready(function() {
     });
   }
 
+  // Prevent selecting past dates in Add Post / Edit Post deadline pickers
+  function getLocalTodayISO() {
+    const now = new Date();
+    return [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, '0'),
+      String(now.getDate()).padStart(2, '0')
+    ].join('-');
+  }
+
+  function getOrCreateDeadlineError(input) {
+    let errEl = input.parentNode.querySelector('.deadline-past-error');
+    if (!errEl) {
+      errEl = document.createElement('div');
+      errEl.className = 'text-danger fw-medium mt-1 deadline-past-error';
+      errEl.style.fontSize = '0.78rem';
+      errEl.style.display = 'none';
+      input.insertAdjacentElement('afterend', errEl);
+    }
+    return errEl;
+  }
+
+  function validateDeadlineInput(input, clearIfInvalid) {
+    const localToday = getLocalTodayISO();
+    input.setAttribute('min', localToday);
+    const errEl = getOrCreateDeadlineError(input);
+    const val = (input.value || '').trim();
+    if (!val) {
+      if (!clearIfInvalid) {
+        errEl.style.display = 'none';
+        input.classList.remove('is-invalid');
+      }
+      return true;
+    }
+
+    const year = parseInt(val.split('-')[0], 10);
+    if (isNaN(year) || year < 1900) {
+      return true; // Wait until user finishes typing a 4-digit year
+    }
+
+    if (val < localToday) {
+      errEl.innerHTML = '<i class="bi bi-exclamation-circle-fill me-1"></i>Past dates are not allowed. Please select today or a future date.';
+      errEl.style.display = 'block';
+      input.classList.add('is-invalid');
+      if (clearIfInvalid) {
+        input.value = '';
+        updateLivePreview();
+      }
+      return false;
+    }
+
+    errEl.style.display = 'none';
+    input.classList.remove('is-invalid');
+    return true;
+  }
+
+  document.querySelectorAll('input[type="date"][name="deadline"]').forEach(function(input) {
+    input.setAttribute('min', getLocalTodayISO());
+    input.addEventListener('input', function() {
+      validateDeadlineInput(input, false);
+    });
+    input.addEventListener('change', function() {
+      validateDeadlineInput(input, true);
+    });
+    const parentForm = input.closest('form');
+    if (parentForm) {
+      parentForm.addEventListener('submit', function(e) {
+        if (!validateDeadlineInput(input, true)) {
+          e.preventDefault();
+          input.focus();
+        }
+      });
+    }
+  });
+
+  if ($('#addPostModal').length > 0) {
+    $('#addPostModal').on('shown.bs.modal', function() {
+      const modalDeadline = document.querySelector('#addPostModal input[type="date"][name="deadline"]');
+      if (modalDeadline) {
+        modalDeadline.setAttribute('min', getLocalTodayISO());
+      }
+    });
+  }
+
   // Bind real-time input sync listeners
   $(document).on('input change', '#id_title, #id_post_type, #id_description, #id_deadline, .select2', function() {
     updateLivePreview();

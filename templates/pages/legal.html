@@ -1,0 +1,58 @@
+{% extends 'pages/base.html' %}
+
+{% block content %}
+<div class="row justify-content-center py-3">
+  <div class="col-lg-9">
+
+    <!-- Legal Navigation Tabs -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'privacy_policy' %}"
+           class="btn btn-sm rounded-pill px-3 fw-medium {% if active_tab == 'privacy' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+          <i class="bi bi-shield-lock me-1"></i> Privacy Policy
+        </a>
+        <a href="{% url 'terms_of_service' %}"
+           class="btn btn-sm rounded-pill px-3 fw-medium {% if active_tab == 'terms' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+          <i class="bi bi-file-earmark-text me-1"></i> Terms of Service
+        </a>
+        <a href="{% url 'cookie_policy' %}"
+           class="btn btn-sm rounded-pill px-3 fw-medium {% if active_tab == 'cookies' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+          <i class="bi bi-cookie me-1"></i> Cookie Policy
+        </a>
+      </div>
+      <a href="{% url 'home' %}" class="btn btn-sm btn-light rounded-pill px-3 border">
+        <i class="bi bi-arrow-left me-1"></i> Back to Home
+      </a>
+    </div>
+
+    <!-- Legal Document Card -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+      <div class="p-4 p-md-5 text-white" style="background: linear-gradient(135deg, #0B0F1A 0%, #1050C8 100%);">
+        <span class="badge bg-white bg-opacity-10 text-white border border-white border-opacity-25 rounded-pill px-3 py-1 mb-2">
+          Last Updated: {{ last_updated }}
+        </span>
+        <h2 class="fw-bold mb-1" style="font-family: 'Clash Display', sans-serif;">{{ page_title }}</h2>
+        <p class="mb-0 text-white-50">{{ page_subtitle }}</p>
+      </div>
+
+      <div class="card-body p-4 p-md-5">
+        {% for section in sections %}
+        <div class="{% if not forloop.last %}mb-4 pb-3 border-bottom{% endif %}">
+          <h5 class="fw-semibold text-dark mb-2">{{ section.heading }}</h5>
+          <p class="text-secondary mb-0" style="line-height: 1.7;">{{ section.body }}</p>
+        </div>
+        {% endfor %}
+
+        <div class="mt-4 pt-3 border-top d-flex flex-wrap align-items-center justify-content-between gap-2 text-muted small">
+          <span>Questions? Email us at
+            <a href="mailto:shakir.turk777@gmail.com">shakir.turk777@gmail.com</a> or
+            <a href="mailto:mufti.muneeb9699@gmail.com">mufti.muneeb9699@gmail.com</a>
+          </span>
+          <span>CollabSpace Student Platform</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

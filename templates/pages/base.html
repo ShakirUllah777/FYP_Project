@@ -15,7 +15,7 @@
     rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 
-  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=3">
   {% block extra_css %}{% endblock %}
 </head>
 
@@ -397,7 +397,7 @@
     window.AI_SUGGEST_URL = "{% url 'ai_suggest' %}";
   </script>
 
-  <script src="{% static 'js/base.js' %}"></script>
+  <script src="{% static 'js/base.js' %}?v=3"></script>
 </body>
 
 </html>
