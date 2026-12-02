@@ -37,6 +37,8 @@ def chatbot(request):
     if request.method == 'POST':
         data = json.loads(request.body)
         question = data.get('question', '').strip()
+        if not question:
+            return JsonResponse({'reply': 'Please type a question about CollabSpace.'})
         reply = services.chatbot_reply(question)
         return JsonResponse({'reply': reply})
 

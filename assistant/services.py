@@ -27,7 +27,7 @@ def _get_client():
         return None
 
 
-def _complete_chat(messages, max_completion_tokens=512, reasoning_effort='low'):
+def _complete_chat(messages, max_completion_tokens=512, reasoning_effort='low', temperature=1):
     """Execute a Groq chat completion using the configured model and return the response text."""
     client = _get_client()
     if client is None:
@@ -35,7 +35,7 @@ def _complete_chat(messages, max_completion_tokens=512, reasoning_effort='low'):
     completion = client.chat.completions.create(
         model=MODEL_NAME,
         messages=messages,
-        temperature=1,
+        temperature=temperature,
         max_completion_tokens=max_completion_tokens,
         top_p=1,
         reasoning_effort=reasoning_effort,
@@ -342,26 +342,92 @@ def generate_post_suggestion(keywords):
     return fallback
 
 
+_CHAT_STOPWORDS = {
+    'a', 'an', 'the', 'is', 'are', 'am', 'was', 'were', 'be', 'do', 'does', 'did',
+    'can', 'could', 'would', 'should', 'how', 'what', 'where', 'when', 'who', 'why',
+    'which', 'to', 'in', 'on', 'at', 'for', 'of', 'with', 'about', 'from', 'by',
+    'i', 'me', 'my', 'we', 'our', 'you', 'your', 'it', 'its', 'this', 'that',
+    'collabspace', 'website', 'platform', 'app', 'feature', 'use', 'work', 'works',
+}
+
+_COLLABSPACE_PROJECT_MAP = (
+    "CollabSpace features & navigation:\n"
+    "- Auth/Profile: Register, Login (email or username + password), Profile, Edit Skills "
+    "(with Beginner/Intermediate/Advanced proficiency), Student ID verification upload.\n"
+    "- Posts: Task Feed (filter by type/skill, sort by recent or skill-match %), Add Post "
+    "(navbar modal or /posts/add/ for FYP or Paid Task; AI Suggester generates title & "
+    "description from keywords; auto-estimates complexity/timeline; checks similar FYP ideas), "
+    "My Posts (edit, delete, mark complete), Saved Posts (bookmark icon -> More -> Saved Posts), "
+    "public shareable link (/p/<id>/).\n"
+    "- Networking: Find Seniors, Community hubs (join/create communities, posts & likes), "
+    "Recommended Teammates, Saved Searches, Leaderboard.\n"
+    "- Messaging: Direct 1-on-1 chat with attachments, search, unread badge, block user.\n"
+    "- Team Workspace: Start from a post for shared Kanban tasks, milestones, files, meetings.\n"
+    "- More Menu: FYP Resources (proposal/SRS/report templates), AI Resume Extractor "
+    "(upload PDF/DOCX/TXT or paste text to auto-detect skills & bio/GitHub/LinkedIn), "
+    "Supervisor Dashboard (endorse FYPs), Moderation Queue (staff reviews reports).\n"
+    "- Reviews/Reports: 1-5 star reviews after post completion; report user from profile.\n"
+    "- Not self-service: password reset, email change, and account deletion require an admin."
+)
+
+
+def _retrieve_project_context(question, max_items=3):
+    """Return top matching CollabSpace FAQ snippets for grounded, low-token answers."""
+    q_lower = (question or '').lower().strip()
+    if not q_lower:
+        return ''
+    q_words = {
+        w.strip('?.,!:') for w in q_lower.split()
+        if len(w.strip('?.,!:')) > 1 and w.strip('?.,!:') not in _CHAT_STOPWORDS
+    }
+    scored = []
+    for key, answer in FALLBACK_CHAT_RESPONSES.items():
+        score = 0
+        if key in q_lower:
+            score += 5
+        key_words = {w for w in key.split() if w not in _CHAT_STOPWORDS}
+        overlap = len(q_words & key_words)
+        score += overlap * 2
+        if score == 0 and q_words:
+            ans_lower = answer.lower()
+            score += sum(1 for w in q_words if w in ans_lower)
+        if score > 0:
+            scored.append((score, key, answer))
+    scored.sort(key=lambda item: item[0], reverse=True)
+    if not scored:
+        return ''
+    return '\n'.join(f"- {k}: {a}" for _, k, a in scored[:max_items])
+
+
 def chatbot_reply(question):
-    """Returns a plain-text reply for the floating assistant widget."""
+    """Returns a concise, plain-text reply grounded in CollabSpace features."""
+    question = (question or '').strip()
+    if not question:
+        return 'Please enter a question about CollabSpace.'
+
     try:
+        matched_facts = _retrieve_project_context(question)
         system_prompt = (
-            "You are the CollabSpace assistant, a friendly helper for a Django platform "
-            "that connects Pakistani university students for Final Year Projects (FYP) and "
-            "paid tasks. Answer briefly (2-4 sentences), in plain text (no markdown), and "
-            "stay strictly on topic: registering, login/OTP, skills, the AI Resume Extractor "
-            "(upload a PDF/DOCX/TXT resume to auto-detect skills and auto-fill bio/GitHub/"
-            "LinkedIn), saved posts (bookmarks), posts, messaging, team workspaces, supervisor endorsements, "
-            "moderation/reporting, reviews, and general platform usage. If asked something "
-            "unrelated, politely redirect to what you can help with."
+            "You are the CollabSpace AI assistant, helping students with general/technical "
+            "questions as well as questions about the CollabSpace platform.\n"
+            "Rules:\n"
+            "- Answer EVERY question directly in 1-2 short sentences in plain text (no markdown, no filler, no extra explanation).\n"
+            "- Be strictly to the point.\n"
+            "- If the question is about CollabSpace features or how to use the site, answer accurately using ONLY the CollabSpace info below (never invent UI buttons or features).\n"
+            "- If it is a general, math, coding, or academic question, answer it directly and concisely.\n\n"
+            f"{_COLLABSPACE_PROJECT_MAP}"
         )
+        if matched_facts:
+            system_prompt += f"\n\nRelevant FAQ facts:\n{matched_facts}"
+
         text = _complete_chat(
             [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": question},
             ],
-            max_completion_tokens=350,
+            max_completion_tokens=220,
             reasoning_effort='low',
+            temperature=0.3,
         )
         if text:
             return text
