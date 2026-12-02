@@ -58,8 +58,8 @@ was removed by request; login is a standard email/username + password
 flow.)*
 
 ## 5. Real AI Integration
-20/21. **Real LLM-backed AI Suggester & Chatbot** — calls Claude via the
-    `anthropic` SDK when `ANTHROPIC_API_KEY` is set in `.env`; automatically
+20/21. **Real LLM-backed AI Suggester & Chatbot** — calls GroqCloud via the
+    `groq` SDK when `GROQ_API_KEY` is set in `.env`; automatically
     falls back to the original rule-based responses when it isn't, so the
     project always runs end-to-end either way
 22. **AI resume/CV skill extractor** — paste CV text, get matching platform
@@ -97,7 +97,7 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Copy `.env.example` to `.env` and fill in `ANTHROPIC_API_KEY` to switch the
+Copy `.env.example` to `.env` and fill in `GROQ_API_KEY` to switch the
 AI Suggester / Chatbot / Resume Extractor from rule-based to genuinely
 LLM-powered. Everything else works with zero extra configuration — email
 verification and OTP codes print straight to the terminal running

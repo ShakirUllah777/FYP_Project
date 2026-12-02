@@ -1,38 +1,68 @@
 """
 Shared AI service layer.
 
-Every function here tries a real LLM call (Anthropic's Claude, via the
-`anthropic` SDK) first, using the ANTHROPIC_API_KEY from settings/.env.
-If no key is configured, or the API call fails for any reason (offline
-dev machine, quota, network policy, etc.), each function falls back to a
-deterministic, dependency-free implementation so the project always
-keeps working end-to-end for a live demo or a viva - it just becomes
-"smart" instead of "rule based" automatically once a key is present.
+Every function here tries a real LLM call (GroqCloud, via the `groq` SDK)
+first, using GROQ_API_KEY from settings/.env. If no key is configured, or
+the API call fails for any reason (offline dev machine, quota, network
+policy, etc.), each function falls back to a deterministic, dependency-free
+implementation so the project always keeps working end-to-end for a live
+demo or a viva - it just becomes "smart" instead of "rule based"
+automatically once a key is present.
 """
 import json
 import difflib
 from django.conf import settings
 
-MODEL_NAME = 'claude-sonnet-4-6'
+MODEL_NAME = 'openai/gpt-oss-120b'
 
 
 def _get_client():
-    api_key = getattr(settings, 'ANTHROPIC_API_KEY', '') or ''
+    api_key = getattr(settings, 'GROQ_API_KEY', '') or ''
     if not api_key:
         return None
     try:
-        import anthropic
-        return anthropic.Anthropic(api_key=api_key)
+        from groq import Groq
+        return Groq(api_key=api_key)
     except Exception:
         return None
 
 
-def _extract_text(response):
-    parts = []
-    for block in getattr(response, 'content', []):
-        if getattr(block, 'type', None) == 'text':
-            parts.append(block.text)
-    return '\n'.join(parts).strip()
+def _complete_chat(messages, max_completion_tokens=512, reasoning_effort='low'):
+    """Execute a Groq chat completion using the configured model and return the response text."""
+    client = _get_client()
+    if client is None:
+        return ''
+    completion = client.chat.completions.create(
+        model=MODEL_NAME,
+        messages=messages,
+        temperature=1,
+        max_completion_tokens=max_completion_tokens,
+        top_p=1,
+        reasoning_effort=reasoning_effort,
+        stream=False,
+        stop=None,
+    )
+    choices = getattr(completion, 'choices', None) or []
+    if not choices:
+        return ''
+    message = getattr(choices[0], 'message', None)
+    return (getattr(message, 'content', '') or '').strip()
+
+
+def _parse_json_response(text):
+    """Strip optional markdown code fences or surrounding prose and parse JSON."""
+    cleaned = (text or '').strip()
+    if cleaned.startswith('```'):
+        cleaned = cleaned.removeprefix('```json').removeprefix('```').removesuffix('```').strip()
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError:
+        for open_ch, close_ch in (('{', '}'), ('[', ']')):
+            start = cleaned.find(open_ch)
+            end = cleaned.rfind(close_ch)
+            if start != -1 and end > start:
+                return json.loads(cleaned[start:end + 1])
+        raise
 
 
 # ---------------------------------------------------------------------
@@ -282,39 +312,38 @@ def _fallback_chat(question):
 
 def generate_post_suggestion(keywords):
     """Returns {'title': ..., 'description': ...} for the Add Post AI Suggester."""
-    client = _get_client()
-    if client is None:
-        return _fallback_suggestion(keywords)
-
+    fallback = _fallback_suggestion(keywords)
     try:
         prompt = (
-            "You help university students write a professional Final Year Project or "
-            "paid-task post for a student collaboration platform called CollabSpace. "
-            f"Given these keywords: \"{keywords}\", respond with ONLY a JSON object "
-            'with exactly two keys: "title" (max 12 words) and "description" '
-            "(2-3 sentences, professional tone). No markdown, no extra text."
+            "Write a CollabSpace student project post from these keywords: "
+            f"\"{keywords}\".\n"
+            'Return ONLY valid JSON: {"title": "...", "description": "..."}.\n'
+            "- title: clear and professional, max 12 words.\n"
+            "- description: 3-4 sentences (around 50-85 words) explaining the project goal, "
+            "core features/tech stack, and collaborator/task expectations. "
+            "Not too short, not too long. No markdown or extra text."
         )
-        response = client.messages.create(
-            model=MODEL_NAME,
-            max_tokens=300,
-            messages=[{"role": "user", "content": prompt}],
+        text = _complete_chat(
+            [{"role": "user", "content": prompt}],
+            max_completion_tokens=450,
+            reasoning_effort='low',
         )
-        text = _extract_text(response).strip()
-        text = text.removeprefix('```json').removeprefix('```').removesuffix('```').strip()
-        data = json.loads(text)
-        if 'title' in data and 'description' in data:
-            return {'title': data['title'], 'description': data['description']}
+        if text:
+            data = _parse_json_response(text)
+            title = str(data.get('title') or '').strip()
+            description = str(data.get('description') or '').strip()
+            if title or description:
+                return {
+                    'title': title or fallback['title'],
+                    'description': description or fallback['description'],
+                }
     except Exception:
         pass
-    return _fallback_suggestion(keywords)
+    return fallback
 
 
 def chatbot_reply(question):
     """Returns a plain-text reply for the floating assistant widget."""
-    client = _get_client()
-    if client is None:
-        return _fallback_chat(question)
-
     try:
         system_prompt = (
             "You are the CollabSpace assistant, a friendly helper for a Django platform "
@@ -326,13 +355,14 @@ def chatbot_reply(question):
             "moderation/reporting, reviews, and general platform usage. If asked something "
             "unrelated, politely redirect to what you can help with."
         )
-        response = client.messages.create(
-            model=MODEL_NAME,
-            max_tokens=200,
-            system=system_prompt,
-            messages=[{"role": "user", "content": question}],
+        text = _complete_chat(
+            [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": question},
+            ],
+            max_completion_tokens=350,
+            reasoning_effort='low',
         )
-        text = _extract_text(response)
         if text:
             return text
     except Exception:
@@ -340,7 +370,7 @@ def chatbot_reply(question):
     return _fallback_chat(question)
 
 
-def estimate_complexity(description):
+def estimate_complexity(description, use_llm=True):
     """Heuristic project-scope estimator. Deterministic by design (no
     network dependency) so it always works instantly for every post,
     with an optional LLM refinement layered on top when a key exists."""
@@ -363,24 +393,23 @@ def estimate_complexity(description):
     else:
         complexity, timeline = 'intermediate', '4-8 weeks'
 
-    client = _get_client()
-    if client is not None:
+    if use_llm:
         try:
             prompt = (
-                f"A university project is described as:\n\"{description}\"\n\n"
-                'Respond with ONLY a JSON object: {"complexity": "beginner|intermediate|advanced", '
-                '"timeline": "short human readable estimate"}. No extra text.'
+                f"Project description:\n\"{description}\"\n\n"
+                'Return ONLY JSON: {"complexity": "beginner|intermediate|advanced", '
+                '"timeline": "short human readable estimate"}.'
             )
-            response = client.messages.create(
-                model=MODEL_NAME, max_tokens=100,
-                messages=[{"role": "user", "content": prompt}],
+            text = _complete_chat(
+                [{"role": "user", "content": prompt}],
+                max_completion_tokens=200,
+                reasoning_effort='low',
             )
-            text = _extract_text(response).strip()
-            text = text.removeprefix('```json').removeprefix('```').removesuffix('```').strip()
-            data = json.loads(text)
-            if data.get('complexity') in ('beginner', 'intermediate', 'advanced'):
-                complexity = data['complexity']
-                timeline = data.get('timeline', timeline)
+            if text:
+                data = _parse_json_response(text)
+                if data.get('complexity') in ('beginner', 'intermediate', 'advanced'):
+                    complexity = data['complexity']
+                    timeline = data.get('timeline', timeline)
         except Exception:
             pass
 
@@ -418,28 +447,26 @@ def extract_skills_from_text(resume_text, known_skill_names):
     platform's existing Skill list (never plain substring matching, which
     used to cause false positives like 'C', 'R' or 'Go' matching inside
     unrelated words such as "Certificate" or "Google")."""
-    client = _get_client()
-    if client is not None:
-        try:
-            prompt = (
-                "Extract technical skills mentioned in this resume text. "
-                f"Only choose from this exact list of known skills: {json.dumps(known_skill_names)}.\n\n"
-                f"Resume text:\n{resume_text[:4000]}\n\n"
-                'Respond with ONLY a JSON array of matching skill names from the list, e.g. ["Python", "Django"]. '
-                'Only include a skill if it is genuinely and clearly mentioned - do not guess or infer skills '
-                'that are not explicitly present in the text.'
-            )
-            response = client.messages.create(
-                model=MODEL_NAME, max_tokens=300,
-                messages=[{"role": "user", "content": prompt}],
-            )
-            text = _extract_text(response).strip()
-            text = text.removeprefix('```json').removeprefix('```').removesuffix('```').strip()
-            data = json.loads(text)
+    try:
+        prompt = (
+            "Extract technical skills mentioned in this resume text. "
+            f"Only choose from this exact list of known skills: {json.dumps(known_skill_names)}.\n\n"
+            f"Resume text:\n{resume_text[:4000]}\n\n"
+            'Respond with ONLY a JSON array of matching skill names from the list, e.g. ["Python", "Django"]. '
+            'Only include a skill if it is genuinely and clearly mentioned - do not guess or infer skills '
+            'that are not explicitly present in the text.'
+        )
+        text = _complete_chat(
+            [{"role": "user", "content": prompt}],
+            max_completion_tokens=450,
+            reasoning_effort='low',
+        )
+        if text:
+            data = _parse_json_response(text)
             if isinstance(data, list):
                 return [s for s in data if s in known_skill_names]
-        except Exception:
-            pass
+    except Exception:
+        pass
 
     # Fallback: whole-word / whole-token matching, case-insensitive.
     text_lower = (resume_text or '')
@@ -595,19 +622,18 @@ def extract_profile_details_from_resume(resume_text):
     linkedin_url = _normalize(linkedin_match.group(0)) if linkedin_match else ''
 
     bio = ''
-    client = _get_client()
-    if client is not None and resume_text:
+    if resume_text:
         try:
             prompt = (
                 "Write ONE short, professional bio sentence (max 20 words, no quotes, "
                 "no markdown) summarising this student's resume for a student "
                 f"collaboration platform profile:\n\n{resume_text[:3000]}"
             )
-            response = client.messages.create(
-                model=MODEL_NAME, max_tokens=80,
-                messages=[{"role": "user", "content": prompt}],
-            )
-            bio = _extract_text(response).strip().strip('"')[:200]
+            bio = _complete_chat(
+                [{"role": "user", "content": prompt}],
+                max_completion_tokens=200,
+                reasoning_effort='low',
+            ).strip('"')[:200]
         except Exception:
             bio = ''
 

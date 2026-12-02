@@ -366,11 +366,18 @@ async function getAISuggestion() {
 
     const data = await res.json();
 
-    // Fill the form fields
-    const titleField = document.getElementById('id_title');
-    const descField  = document.getElementById('id_description');
-    if (titleField) titleField.value = data.title;
-    if (descField)  descField.value  = data.description;
+    // Scope to the modal form so duplicate #id_title / #id_description on /add-post/ never collide
+    const modalEl    = document.getElementById('addPostModal');
+    const titleField = modalEl ? modalEl.querySelector('[name="title"]') : document.getElementById('id_title');
+    const descField  = modalEl ? modalEl.querySelector('[name="description"]') : document.getElementById('id_description');
+    if (titleField) {
+      titleField.value = data.title || '';
+      titleField.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    if (descField) {
+      descField.value = data.description || '';
+      descField.dispatchEvent(new Event('input', { bubbles: true }));
+    }
 
     // Trigger preview update
     updateLivePreview();

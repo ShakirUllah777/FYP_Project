@@ -1,4 +1,4 @@
-anthropic==0.40.0
+groq==1.7.0
 asgiref==3.11.1
 Django==5.2.12
 pillow==12.1.1

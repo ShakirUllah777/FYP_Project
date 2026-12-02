@@ -142,16 +142,17 @@ async function getAISuggestionPage() {
     });
 
     const data = await res.json();
-    const titleField = document.getElementById('id_title');
-    const descField  = document.getElementById('id_description');
+    const pageCard   = document.getElementById('pageCreateCard');
+    const titleField = pageCard ? pageCard.querySelector('[name="title"]') : document.getElementById('id_title');
+    const descField  = pageCard ? pageCard.querySelector('[name="description"]') : document.getElementById('id_description');
 
     if (titleField) {
-      titleField.value = data.title;
-      titleField.dispatchEvent(new Event('input'));
+      titleField.value = data.title || '';
+      titleField.dispatchEvent(new Event('input', { bubbles: true }));
     }
     if (descField) {
-      descField.value = data.description;
-      descField.dispatchEvent(new Event('input'));
+      descField.value = data.description || '';
+      descField.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
     if (aiLoading) aiLoading.style.display = 'none';

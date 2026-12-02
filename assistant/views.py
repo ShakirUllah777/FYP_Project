@@ -11,7 +11,7 @@ from . import services
 @login_required
 def ai_suggest(request):
     """Generates a project title + description from keywords. Uses a real
-    LLM call (Claude) when ANTHROPIC_API_KEY is configured, otherwise
+    LLM call (GroqCloud) when GROQ_API_KEY is configured, otherwise
     falls back to the platform's built-in rule-based suggestions."""
     if request.method == 'POST':
         data = json.loads(request.body)
@@ -19,8 +19,11 @@ def ai_suggest(request):
 
         result = services.generate_post_suggestion(keywords)
 
-        # Bonus: also estimate scope so the Add Post modal can preview it.
-        complexity, timeline = services.estimate_complexity(result.get('description', ''))
+        # Bonus: estimate scope deterministically here to avoid a second LLM call per click.
+        complexity, timeline = services.estimate_complexity(
+            result.get('description', ''),
+            use_llm=False,
+        )
         result['estimated_complexity'] = complexity
         result['estimated_timeline'] = timeline
 
