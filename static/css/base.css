@@ -1254,6 +1254,11 @@ textarea.form-control {
   overflow: hidden !important;
 }
 
+.select2-container--default .select2-results > .select2-results__options {
+  max-height: 210px !important;
+  overflow-y: auto !important;
+}
+
 .select2-results__option {
   font-family: 'Sora', sans-serif !important;
   font-size: 0.86rem !important;

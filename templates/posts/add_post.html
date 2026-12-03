@@ -69,6 +69,24 @@
                 </div>
               </div>
 
+              <div class="row gx-3 mb-3 paid-budget-fields" {% if form.post_type.value != 'paid' %}style="display:none;"{% endif %}>
+                <div class="col-md-4 mb-2 mb-md-0">
+                  <label class="form-label-custom">Budget Type <span class="text-danger">*</span></label>
+                  {{ form.budget_type }}
+                  {{ form.budget_type.errors }}
+                </div>
+                <div class="col-md-4 mb-2 mb-md-0">
+                  <label class="form-label-custom">Currency <span class="text-danger">*</span></label>
+                  {{ form.currency }}
+                  {{ form.currency.errors }}
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label-custom">Amount <span class="text-danger">*</span></label>
+                  {{ form.budget_amount }}
+                  {{ form.budget_amount.errors }}
+                </div>
+              </div>
+
               <div class="mb-3">
                 <label class="form-label-custom">Description <span class="text-danger">*</span></label>
                 {{ form.description }}

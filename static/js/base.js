@@ -299,14 +299,18 @@ $(document).ready(function() {
     $targets.each(function() {
       var $el = $(this);
       var inModal = $el.closest('#addPostModal').length > 0;
-      
+      var $parent = inModal ? $el.parent() : $(document.body);
+      if (inModal && $parent.length) {
+        $parent.css('position', 'relative');
+      }
+
       // Destroy existing select2 instance if re-initializing to ensure options render properly
       if ($el.hasClass("select2-hidden-accessible")) {
         $el.select2('destroy');
       }
 
       $el.select2({
-        dropdownParent: inModal ? $('#addPostModal') : $(document.body),
+        dropdownParent: $parent,
         width: '100%',
         tags: true,
         tokenSeparators: [','],
@@ -407,8 +411,36 @@ $(document).ready(function() {
       if (modalDeadline) {
         modalDeadline.setAttribute('min', getLocalTodayISO());
       }
+      syncBudgetFields(document.getElementById('addPostModal'));
     });
   }
+
+  // Show/hide Paid Task budget fields (Budget Type, Currency, Amount)
+  function syncBudgetFields(container) {
+    if (!container) return;
+    const typeSelect = container.querySelector('select[name="post_type"]');
+    const budgetWrap = container.querySelector('.paid-budget-fields');
+    const amountInput = container.querySelector('input[name="budget_amount"]');
+    if (!typeSelect || !budgetWrap) return;
+
+    const isPaid = typeSelect.value === 'paid';
+    budgetWrap.style.display = isPaid ? '' : 'none';
+    if (amountInput) {
+      amountInput.required = isPaid;
+    }
+  }
+
+  ['addPostModal', 'pageCreateCard'].forEach(function(containerId) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const typeSelect = el.querySelector('select[name="post_type"]');
+    if (typeSelect) {
+      typeSelect.addEventListener('change', function() {
+        syncBudgetFields(el);
+      });
+    }
+    syncBudgetFields(el);
+  });
 
   // Bind real-time input sync listeners
   $(document).on('input change', '#id_title, #id_post_type, #id_description, #id_deadline, .select2', function() {

@@ -79,6 +79,11 @@
               <span class="badge" style="background-color: rgba(37, 99, 235, 0.1); color: var(--primary-blue); font-weight: 600; padding: 6px 10px; border-radius: 6px;">FYP</span>
             {% else %}
               <span class="badge" style="background-color: rgba(16, 185, 129, 0.1); color: #10b981; font-weight: 600; padding: 6px 10px; border-radius: 6px;">Paid Task</span>
+              {% if post.formatted_budget %}
+                <span class="badge" style="background-color: rgba(16, 185, 129, 0.14); color: #059669; font-weight: 600; padding: 6px 10px; border-radius: 6px;">
+                  <i class="bi bi-cash-coin me-1"></i>{{ post.formatted_budget }}
+                </span>
+              {% endif %}
             {% endif %}
             {% if post.match_score is not None %}
               <span class="badge {% if post.match_score >= 70 %}bg-success{% elif post.match_score >= 40 %}bg-warning text-dark{% else %}bg-light text-dark border{% endif %}" style="font-size:0.7rem;">

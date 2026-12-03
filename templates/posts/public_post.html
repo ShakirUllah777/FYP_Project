@@ -14,6 +14,9 @@
     <div class="card shadow-sm mx-auto" style="max-width:640px;">
       <div class="card-body p-4">
         <span class="badge {% if post.post_type == 'fyp' %}bg-primary{% else %}bg-success{% endif %} mb-2">{{ post.get_post_type_display }}</span>
+        {% if post.formatted_budget %}
+          <span class="badge bg-success-subtle text-success border border-success-subtle mb-2 ms-1">{{ post.formatted_budget }}</span>
+        {% endif %}
         <h2 class="fw-bold">{{ post.title }}</h2>
         <p class="text-muted small">Posted by {{ post.author.first_name }} {{ post.author.last_name }} · {{ post.created_at|date:"M d, Y" }}</p>
         <p>{{ post.description }}</p>

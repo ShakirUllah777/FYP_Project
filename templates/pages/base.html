@@ -15,7 +15,7 @@
     rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 
-  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=3">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}?v=5">
   {% block extra_css %}{% endblock %}
 </head>
 
@@ -70,14 +70,7 @@
             </div>
 
             <div class="more-menu-col">
-              <div class="more-menu-col-title">Resources &amp; AI Tools</div>
-              <a class="more-menu-item" href="{% url 'resource_library' %}">
-                <span class="more-menu-icon icon-blue"><i class="bi bi-folder2-open"></i></span>
-                <span class="more-menu-text">
-                  <span class="more-menu-name">FYP Resources</span>
-                  <span class="more-menu-desc">Templates, guides &amp; documentation</span>
-                </span>
-              </a>
+              <div class="more-menu-col-title">AI Tools</div>
               <a class="more-menu-item" href="{% url 'resume_skill_extractor' %}">
                 <span class="more-menu-icon icon-violet"><i class="bi bi-magic"></i></span>
                 <span class="more-menu-text">
@@ -191,10 +184,7 @@
           <i class="bi bi-bookmark-star-fill"></i> Saved Posts
         </a>
 
-        <div class="mobile-menu-section-title">Resources & AI Tools</div>
-        <a href="{% url 'resource_library' %}" class="mobile-drawer-link" onclick="toggleMobileNav()">
-          <i class="bi bi-folder2-open"></i> FYP Resources
-        </a>
+        <div class="mobile-menu-section-title">AI Tools</div>
         <a href="{% url 'resume_skill_extractor' %}" class="mobile-drawer-link" onclick="toggleMobileNav()">
           <i class="bi bi-magic"></i> AI Resume Extractor
         </a>
@@ -362,6 +352,21 @@
                   </div>
                 </div>
 
+                <div class="row gx-3 mb-3 paid-budget-fields" style="display:none;">
+                  <div class="col-4">
+                    <label class="form-label-custom">Budget Type <span class="text-danger">*</span></label>
+                    {{ global_post_form.budget_type }}
+                  </div>
+                  <div class="col-4">
+                    <label class="form-label-custom">Currency <span class="text-danger">*</span></label>
+                    {{ global_post_form.currency }}
+                  </div>
+                  <div class="col-4">
+                    <label class="form-label-custom">Amount <span class="text-danger">*</span></label>
+                    {{ global_post_form.budget_amount }}
+                  </div>
+                </div>
+
                 <div class="mb-3">
                   <label class="form-label-custom">Description <span class="text-danger">*</span></label>
                   {{ global_post_form.description }}
@@ -397,7 +402,7 @@
     window.AI_SUGGEST_URL = "{% url 'ai_suggest' %}";
   </script>
 
-  <script src="{% static 'js/base.js' %}?v=3"></script>
+  <script src="{% static 'js/base.js' %}?v=5"></script>
 </body>
 
 </html>

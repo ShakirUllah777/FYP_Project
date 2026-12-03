@@ -7,6 +7,11 @@
         <div class="d-flex justify-content-between align-items-start">
           <div>
             <span class="badge {% if post.post_type == 'fyp' %}bg-primary{% else %}bg-success{% endif %} mb-2">{{ post.get_post_type_display }}</span>
+            {% if post.formatted_budget %}
+              <span class="badge bg-success-subtle text-success border border-success-subtle mb-2 ms-1">
+                <i class="bi bi-cash-coin me-1"></i>{{ post.formatted_budget }}
+              </span>
+            {% endif %}
             <h3 class="fw-bold">{{ post.title }}</h3>
             <div class="text-muted small mb-2">
               by <a href="{% url 'user_profile' post.author.username %}">{{ post.author.first_name }} {{ post.author.last_name }}</a>

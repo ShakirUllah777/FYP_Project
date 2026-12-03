@@ -16,12 +16,18 @@ class PostForm(forms.ModelForm):
 
     class Meta:
         model  = Post
-        fields = ['title', 'post_type', 'description', 'skills_required', 'deadline']
+        fields = [
+            'title', 'post_type', 'budget_type', 'currency', 'budget_amount',
+            'description', 'skills_required', 'deadline',
+        ]
         widgets = {
-            'title':       forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Project Title'}),
-            'post_type':   forms.Select(attrs={'class': 'form-select'}),
-            'description': forms.Textarea(attrs={'rows': 3, 'class': 'form-control', 'placeholder': 'Describe your project requirements...'}),
-            'deadline':    forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'title':         forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Project Title'}),
+            'post_type':     forms.Select(attrs={'class': 'form-select'}),
+            'budget_type':   forms.Select(attrs={'class': 'form-select'}),
+            'currency':      forms.Select(attrs={'class': 'form-select'}),
+            'budget_amount': forms.NumberInput(attrs={'class': 'form-control', 'placeholder': 'e.g. 5000', 'min': '1', 'step': 'any'}),
+            'description':   forms.Textarea(attrs={'rows': 3, 'class': 'form-control', 'placeholder': 'Describe your project requirements...'}),
+            'deadline':      forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -61,4 +67,25 @@ class PostForm(forms.ModelForm):
                     'Deadline cannot be in the past. Please select today or a future date.'
                 )
         return deadline
+
+    def clean(self):
+        cleaned_data = super().clean()
+        post_type = cleaned_data.get('post_type')
+        budget_amount = cleaned_data.get('budget_amount')
+
+        if post_type == 'paid':
+            if budget_amount is None:
+                self.add_error('budget_amount', 'Please enter a budget amount for a Paid Task.')
+            elif budget_amount <= 0:
+                self.add_error('budget_amount', 'Budget amount must be greater than 0.')
+            if not cleaned_data.get('budget_type'):
+                cleaned_data['budget_type'] = 'fixed'
+            if not cleaned_data.get('currency'):
+                cleaned_data['currency'] = 'PKR'
+        else:
+            cleaned_data['budget_amount'] = None
+            cleaned_data['budget_type'] = ''
+            cleaned_data['currency'] = ''
+
+        return cleaned_data
 

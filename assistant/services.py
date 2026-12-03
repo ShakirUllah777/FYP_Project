@@ -363,7 +363,7 @@ _COLLABSPACE_PROJECT_MAP = (
     "Recommended Teammates, Saved Searches, Leaderboard.\n"
     "- Messaging: Direct 1-on-1 chat with attachments, search, unread badge, block user.\n"
     "- Team Workspace: Start from a post for shared Kanban tasks, milestones, files, meetings.\n"
-    "- More Menu: FYP Resources (proposal/SRS/report templates), AI Resume Extractor "
+    "- More Menu: AI Resume Extractor "
     "(upload PDF/DOCX/TXT or paste text to auto-detect skills & bio/GitHub/LinkedIn), "
     "Supervisor Dashboard (endorse FYPs), Moderation Queue (staff reviews reports).\n"
     "- Reviews/Reports: 1-5 star reviews after post completion; report user from profile.\n"

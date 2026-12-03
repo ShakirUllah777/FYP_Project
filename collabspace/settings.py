@@ -47,7 +47,6 @@ INSTALLED_APPS = [
     'pages',
     'reviews',
     'collaboration',
-    'resources',
     'community',
 ]
 
