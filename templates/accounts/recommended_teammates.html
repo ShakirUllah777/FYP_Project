@@ -64,10 +64,6 @@
 
       <div class="rt-reason"><i class="bi bi-lightbulb-fill"></i> {{ rec.reason }}</div>
 
-      {% if rec.rating.average %}
-        <div class="small mb-2"><i class="bi bi-star-fill text-warning"></i> {{ rec.rating.average }} ({{ rec.rating.count }} review{{ rec.rating.count|pluralize }})</div>
-      {% endif %}
-
       {% if rec.complementary_skills %}
         <div class="small text-muted mb-1">Brings new skills:</div>
         <div class="d-flex flex-wrap gap-1 mb-2">

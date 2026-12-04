@@ -78,9 +78,6 @@ def post_detail(request, pk):
         Q(skills_required__in=post.skills_required.all())
     ).distinct()[:3]
 
-    from reviews.models import Review
-    author_rating = Review.average_for(post.author)
-
     team = getattr(post, 'team', None)
     milestones = post.milestones.all()
     endorsements = post.endorsements.all() if post.post_type == 'fyp' else []
@@ -91,7 +88,6 @@ def post_detail(request, pk):
         'post': post,
         'match_score': match_score,
         'similar_posts': similar_posts,
-        'author_rating': author_rating,
         'team': team,
         'milestones': milestones,
         'endorsements': endorsements,

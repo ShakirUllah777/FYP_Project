@@ -153,9 +153,6 @@
         </div>
         <div class="lb-stat"><i class="bi bi-file-post"></i> {{ row.post_count }} post{{ row.post_count|pluralize }}</div>
         <div class="lb-stat"><i class="bi bi-check2-circle"></i> {{ row.completed_count }} done</div>
-        {% if row.avg_rating %}
-          <div class="lb-stat"><i class="bi bi-star-fill text-warning"></i> {{ row.avg_rating|floatformat:1 }} ({{ row.review_count }})</div>
-        {% endif %}
         <div class="fw-bold" style="width:70px; text-align:right; color: var(--blue);">{{ row.activity_score }} pts</div>
       </div>
     {% endfor %}

@@ -116,7 +116,7 @@ FALLBACK_CHAT_RESPONSES = {
     # --- General / Welcome ---
     'what is collabspace': 'CollabSpace is a platform built for Pakistani university students to find partners for their Final Year Projects (FYP) and paid tasks. You can post your project, browse others, and message students directly.',
     'what is this website': 'This is CollabSpace, a student collaboration platform where you can find FYP partners, post paid tasks, and connect with skilled students at your university.',
-    'what is this platform': 'CollabSpace connects university students across Pakistan for Final Year Projects and paid freelance-style tasks, with skills, messaging, team workspaces, and reviews all built in.',
+    'what is this platform': 'CollabSpace connects university students across Pakistan for Final Year Projects and paid freelance-style tasks, with skills, messaging, communities, and team workspaces all built in.',
     'how does it work': 'It is simple. Register, add your skills, post your FYP idea or browse others, message the right student, and collaborate. Everything happens right here on the platform.',
     'who is this for': 'CollabSpace is built for university students - whether you need FYP teammates, want to offer paid help on a task, or want to explore communities of students with similar interests.',
     'who made this': 'CollabSpace is a Final Year Project built to help Pakistani university students find collaborators for their own FYPs and paid tasks.',
@@ -124,7 +124,7 @@ FALLBACK_CHAT_RESPONSES = {
     'which universities': 'CollabSpace is open to students from all Pakistani universities - FAST, NUST, COMSATS, UET, IBA, LUMS and more.',
     'who can join': 'Any currently enrolled university student in Pakistan can join CollabSpace by registering with their details and verifying their email.',
     'is registration open to everyone': 'Yes, registration is open to all university students. You just need a valid email address and your academic details to sign up.',
-    'can i browse without an account': 'Some pages are public, but you will need to register and log in to post projects, message students, save searches, join communities, or leave reviews.',
+    'can i browse without an account': 'Some pages are public, but you will need to register and log in to post projects, message students, save searches, or join communities.',
     'is there a mobile app': 'CollabSpace currently runs as a website that works in your phone or laptop browser. There is no separate mobile app at this time.',
     'is collabspace open source': 'CollabSpace is a Final Year Project built by a student team, not a public open-source project.',
     'hello': 'Hello! Welcome to CollabSpace. I am here to help you. Ask me anything about how to use the platform!',
@@ -133,8 +133,8 @@ FALLBACK_CHAT_RESPONSES = {
     'assalam o alaikum': 'Walaikum Assalam! Welcome to CollabSpace. How can I help you today?',
     'salam': 'Walaikum Assalam! I am the CollabSpace assistant - ask me anything about the platform.',
     'good morning': 'Good morning! How can I help you with CollabSpace today?',
-    'help': 'Sure! Here are some things I can help with:\n- How to register or login\n- How to post a project\n- How to find and message students\n- How to add your skills\n- What FYP and Paid Tasks mean\n- Communities, Team Workspaces, reviews, and reporting\n\nJust ask your question!',
-    'what can you do': 'I can answer questions about registering and logging in, posting or browsing projects, adding skills, using the AI Resume Extractor, saving posts, communities, team workspaces, reviews, and reporting. Just ask!',
+    'help': 'Sure! Here are some things I can help with:\n- How to register or login\n- How to post a project\n- How to find and message students\n- How to add your skills\n- What FYP and Paid Tasks mean\n- Communities, Team Workspaces, and reporting\n\nJust ask your question!',
+    'what can you do': 'I can answer questions about registering and logging in, posting or browsing projects, adding skills, using the AI Resume Extractor, saving posts, communities, team workspaces, and reporting. Just ask!',
     'thank you': 'You are welcome! Feel free to ask if you need anything else.',
     'thanks': 'Happy to help! Good luck with your FYP!',
     'bye': 'Goodbye! Come back anytime you need help with CollabSpace.',
@@ -198,7 +198,7 @@ FALLBACK_CHAT_RESPONSES = {
     'how to add post': 'Go to Add Post from the navbar. Fill in your project details and click Create Post. Your post will appear in the Tasks feed for other students.',
     'how to edit a post': 'Go to My Posts, find the post you want to change, and click Edit to update its title, description, skills, or deadline.',
     'how to delete a post': 'Go to My Posts, find the post you want to remove, and click Delete. This cannot be undone.',
-    'how to mark a task complete': 'Open your post from My Posts and click "Mark as Complete" once the work is finished - this also unlocks reviews for that post.',
+    'how to mark a task complete': 'Open your post from My Posts and click "Mark as Complete" once the work is finished.',
     'what is fyp': 'FYP stands for Final Year Project. It is the major project every university student completes in their final year. CollabSpace helps you find the right teammates for it.',
     'what is paid task': 'A Paid Task is a project where you pay a skilled student to complete specific work, like building a website, making a mobile app, or analysing data.',
     'fyp vs paid task': 'An FYP post is for finding teammates for your Final Year Project, while a Paid Task post is for hiring a student to complete specific work for payment.',
@@ -266,10 +266,7 @@ FALLBACK_CHAT_RESPONSES = {
     'how to delete a file in team workspace': 'Inside the Team Workspace file list, click the delete option next to a file you want to remove from the shared space.',
     'can i be in more than one team': 'Yes, you can be part of multiple Team Workspaces at the same time, one for each post you are collaborating on.',
 
-    # --- Reviews & Reports ---
-    'how to leave a review': 'After collaborating with someone, visit their profile and click "Leave a Review" to rate them 1 to 5 stars with a comment.',
-    'when can i leave a review': 'You can leave a review for someone once the post you collaborated on together has been marked as complete.',
-    'can i review the same person twice': 'You can leave one review per person per post - once submitted for that project, you cannot submit another review for the same collaboration.',
+    # --- Reports ---
     'how to report': 'On any profile, click "Report" to flag inappropriate behaviour to our moderation team.',
     'what reasons can i report for': 'You can report for spam or misleading content, harassment or abusive behaviour, scam or non-payment, a fake profile, inappropriate content, or another reason you specify.',
     'what happens after i report someone': 'Your report goes to the Moderation Queue, where staff review it and mark it as Under Review, Resolved, or Dismissed.',
@@ -281,7 +278,7 @@ FALLBACK_CHAT_RESPONSES = {
     'moderation queue': 'Staff accounts can access More \u2192 Moderation Queue to review reported users or posts and take action to keep the community safe.',
 
     # --- General closing ---
-    'is collabspace safe for students': 'CollabSpace requires email verification, offers optional ID verification, a review system, and a reporting/moderation process, all designed to keep interactions on the platform trustworthy.',
+    'is collabspace safe for students': 'CollabSpace requires email verification, offers optional ID verification, and provides a reporting/moderation process, all designed to keep interactions on the platform trustworthy.',
     'what happens after graduation': 'Your CollabSpace account and history stay accessible after graduation, though the platform is mainly designed around active FYP and student paid-task collaboration.',
     'can teachers use collabspace': 'Yes, faculty members can be set up with a Supervisor account to review and endorse student FYP posts through the Supervisor Dashboard.',
 }
@@ -302,7 +299,7 @@ def _fallback_chat(question):
             return value
     return ("I am not sure about that yet. Here are some things I can help with: registering, "
             "adding skills, the AI Resume Extractor & profile auto-fill, saved posts, "
-            "posting a project, messaging students, team workspaces, reviews, or FYP vs Paid Tasks. "
+            "posting a project, messaging students, team workspaces, or FYP vs Paid Tasks. "
             "Try asking one of those!")
 
 
@@ -366,7 +363,7 @@ _COLLABSPACE_PROJECT_MAP = (
     "- More Menu: AI Resume Extractor "
     "(upload PDF/DOCX/TXT or paste text to auto-detect skills & bio/GitHub/LinkedIn), "
     "Supervisor Dashboard (endorse FYPs), Moderation Queue (staff reviews reports).\n"
-    "- Reviews/Reports: 1-5 star reviews after post completion; report user from profile.\n"
+    "- Reports: report any user from their profile (staff handles reports in Moderation Queue).\n"
     "- Not self-service: password reset, email change, and account deletion require an admin."
 )
 

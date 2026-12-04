@@ -458,14 +458,8 @@ def seniors(request):
 
     seniors_qs = seniors_qs[:20]
 
-    from reviews.models import Review
-    seniors_with_ratings = []
-    for profile in seniors_qs:
-        rating = Review.average_for(profile.user)
-        seniors_with_ratings.append((profile, rating))
-
     return render(request, 'accounts/seniors.html', {
-        'seniors':  seniors_with_ratings,
+        'seniors':  seniors_qs,
         'search':   search,
         'semester': semester,
         'batch':    batch,

@@ -4,44 +4,9 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.utils import timezone
 
-from .models import Review, Report
-from .forms import ReviewForm, ReportForm
+from .models import Report
+from .forms import ReportForm
 from posts.models import Post
-
-
-@login_required
-def leave_review(request, username):
-    reviewed_user = get_object_or_404(User, username=username)
-    post_id = request.GET.get('post') or request.POST.get('post')
-    post = Post.objects.filter(pk=post_id).first() if post_id else None
-
-    if reviewed_user == request.user:
-        messages.error(request, "You can't review yourself.")
-        return redirect('user_profile', username=username)
-
-    existing = Review.objects.filter(
-        reviewer=request.user, reviewed_user=reviewed_user, post=post
-    ).first()
-
-    if request.method == 'POST':
-        form = ReviewForm(request.POST, instance=existing)
-        if form.is_valid():
-            review = form.save(commit=False)
-            review.reviewer = request.user
-            review.reviewed_user = reviewed_user
-            review.post = post
-            review.save()
-            messages.success(request, f'Your review for {reviewed_user.first_name} was posted.')
-            return redirect('user_profile', username=username)
-    else:
-        form = ReviewForm(instance=existing)
-
-    return render(request, 'reviews/leave_review.html', {
-        'form': form,
-        'reviewed_user': reviewed_user,
-        'post': post,
-        'existing': existing,
-    })
 
 
 @login_required

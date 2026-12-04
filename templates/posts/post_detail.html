@@ -64,16 +64,6 @@
         </div>
       </div>
     </div>
-
-    {% if post.is_completed and not is_author %}
-    <div class="card shadow-sm mb-4">
-      <div class="card-body">
-        <h6 class="fw-bold mb-2">This project is completed - leave a review</h6>
-        <a href="{% url 'leave_review' post.author.username %}?post={{ post.pk }}" class="btn btn-warning btn-sm"><i class="bi bi-star"></i> Leave a Review</a>
-      </div>
-    </div>
-    {% endif %}
-
     {% if milestones %}
     <div class="card shadow-sm mb-4">
       <div class="card-body">
@@ -107,11 +97,6 @@
     <div class="card shadow-sm mb-4">
       <div class="card-body text-center">
         <h6 class="fw-bold mb-2">About the Author</h6>
-        {% if author_rating.average %}
-          <div class="mb-2"><i class="bi bi-star-fill text-warning"></i> {{ author_rating.average }} ({{ author_rating.count }} review{{ author_rating.count|pluralize }})</div>
-        {% else %}
-          <div class="text-muted small mb-2">No reviews yet</div>
-        {% endif %}
         {% if post.author.profile.is_verified %}<span class="badge bg-success mb-2"><i class="bi bi-patch-check-fill"></i> Verified</span>{% endif %}
         <a href="{% url 'user_profile' post.author.username %}" class="btn btn-outline-primary btn-sm w-100">View Profile</a>
       </div>

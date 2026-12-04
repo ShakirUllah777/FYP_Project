@@ -31,7 +31,7 @@ class Post(models.Model):
     created_at      = models.DateTimeField(auto_now_add=True)
     updated_at      = models.DateTimeField(auto_now=True)
 
-    # --- New: marks a post/task as finished, unlocking reviews ---
+    # --- Marks a post/task as finished ---
     is_completed    = models.BooleanField(default=False)
 
     # --- New: AI project-scope estimate (feature: AI scope estimator) ---

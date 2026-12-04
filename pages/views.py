@@ -79,7 +79,7 @@ def terms_of_service(request):
         {
             'heading': '3. Projects, Paid Tasks & Endorsements',
             'body': (
-                'CollabSpace helps students discover collaborators and manage workspaces, milestones, and reviews. '
+                'CollabSpace helps students discover collaborators and manage workspaces and milestones. '
                 'Any payment agreements for Paid Tasks are made directly between the participating students; CollabSpace does not '
                 'process payments or act as an escrow agent.'
             ),
