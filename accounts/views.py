@@ -1,11 +1,14 @@
 import re
 import secrets
 import unicodedata
+from datetime import timedelta
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.core.mail import send_mail
@@ -39,15 +42,22 @@ def _generate_unique_username(first_name, last_name, email=''):
     return f"{base}_{counter}"
 
 
+VERIFICATION_EXPIRY_HOURS = 24
+
+
 def _send_verification_email(user, request=None):
+    """Create/refresh a one-time verification token and email the activation link.
+    Returns (sent_ok, error_message)."""
     try:
-        verification, _ = EmailVerification.objects.get_or_create(
-            user=user, defaults={'token': EmailVerification.generate_token()}
+        token = EmailVerification.generate_token()
+        verification, created = EmailVerification.objects.get_or_create(
+            user=user, defaults={'token': token}
         )
-        if not verification.token:
-            verification.token = EmailVerification.generate_token()
-            verification.save()
-        
+        verification.token = token
+        verification.verified_at = None
+        verification.created_at = timezone.now()
+        verification.save()
+
         if request:
             domain = request.build_absolute_uri('/')[:-1]
         else:
@@ -58,16 +68,19 @@ def _send_verification_email(user, request=None):
             subject='Verify your CollabSpace account',
             message=(
                 f"Hi {user.first_name},\n\n"
-                f"Welcome to CollabSpace! Please verify your university email by opening this link:\n"
+                f"Welcome to CollabSpace! Your username is @{user.username}.\n\n"
+                f"Please verify your email address to activate your account:\n"
                 f"{verify_url}\n\n"
+                f"This link expires in {VERIFICATION_EXPIRY_HOURS} hours.\n"
                 f"If you did not create this account, you can ignore this email."
             ),
             from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'no-reply@collabspace.local'),
             recipient_list=[user.email],
-            fail_silently=True,
+            fail_silently=False,
         )
-    except Exception:
-        pass
+        return True, None
+    except Exception as exc:
+        return False, str(exc)
 
 
 
@@ -92,13 +105,46 @@ def register(request):
             messages.error(request, 'All fields are required.')
             return render(request, 'accounts/register.html', {'form_data': form_data})
 
+        try:
+            validate_email(email)
+        except ValidationError:
+            messages.error(request, 'Please enter a valid email address.')
+            return render(request, 'accounts/register.html', {'form_data': form_data})
+
         if password != confirm:
             messages.error(request, 'Passwords do not match.')
             return render(request, 'accounts/register.html', {'form_data': form_data})
 
-        if User.objects.filter(email__iexact=email).exists():
-            messages.error(request, 'This email is already registered.')
-            return render(request, 'accounts/register.html', {'form_data': form_data})
+        existing_user = User.objects.filter(email__iexact=email).select_related('profile').first()
+        if existing_user:
+            existing_profile, _ = Profile.objects.get_or_create(user=existing_user)
+            if existing_user.is_active and existing_profile.is_verified:
+                messages.error(request, 'This email is already registered.')
+                return render(request, 'accounts/register.html', {'form_data': form_data})
+
+            # Existing unverified signup: refresh details/password and resend verification link
+            existing_user.first_name = first_name
+            existing_user.last_name = last_name
+            existing_user.is_active = False
+            existing_user.set_password(password)
+            existing_user.save()
+            existing_profile.is_verified = False
+            existing_profile.save(update_fields=['is_verified'])
+
+            sent_ok, _ = _send_verification_email(existing_user, request)
+            if not sent_ok:
+                messages.error(
+                    request,
+                    'Could not send the verification email. Please check your email address or try again later.'
+                )
+                return render(request, 'accounts/register.html', {'form_data': form_data})
+
+            messages.success(
+                request,
+                f'Verification link sent to {email}! Your username is @{existing_user.username}. '
+                f'Please verify your email before logging in.'
+            )
+            return render(request, 'accounts/login.html', {'unverified_email': email})
 
         missing_requirements = []
         if len(password) < 8:
@@ -136,6 +182,7 @@ def register(request):
                         password=password,
                         first_name=first_name,
                         last_name=last_name,
+                        is_active=False,
                     )
                 break
             except IntegrityError:
@@ -146,44 +193,97 @@ def register(request):
             return render(request, 'accounts/register.html', {'form_data': form_data})
 
         profile, _ = Profile.objects.get_or_create(user=user)
-        profile.is_verified = True
-        profile.save()
-        _send_verification_email(user, request)
+        profile.is_verified = False
+        profile.save(update_fields=['is_verified'])
+        sent_ok, _ = _send_verification_email(user, request)
+
+        if not sent_ok:
+            user.delete()
+            messages.error(
+                request,
+                'Could not send verification email to that address. Please check the email and try again.'
+            )
+            return render(request, 'accounts/register.html', {'form_data': form_data})
 
         messages.success(
             request,
-            f'Account created successfully! Your username is @{user.username}. You can now login.'
+            f'Account created! Your username is @{user.username}. '
+            f'Please click the verification link sent to {email} to activate your account.'
         )
-        return redirect('login')
+        return render(request, 'accounts/login.html', {'unverified_email': email})
 
     return render(request, 'accounts/register.html')
 
 
 def verify_email(request, token):
-    verification = EmailVerification.objects.filter(token=token).select_related('user', 'user__profile').first()
-    if not verification:
-        messages.error(request, 'Invalid or expired verification link.')
+    verification = (
+        EmailVerification.objects
+        .filter(token=token, verified_at__isnull=True)
+        .select_related('user', 'user__profile')
+        .first()
+    )
+    if not verification or not token:
+        messages.error(request, 'Invalid or already used verification link.')
         return redirect('login')
 
-    profile, _ = Profile.objects.get_or_create(user=verification.user)
-    profile.is_verified = True
-    profile.save()
-    verification.verified_at = timezone.now()
-    verification.save()
+    if timezone.now() - verification.created_at > timedelta(hours=VERIFICATION_EXPIRY_HOURS):
+        messages.error(request, 'This verification link has expired. Please request a new one below.')
+        return render(request, 'accounts/login.html', {'unverified_email': verification.user.email})
 
-    messages.success(request, 'Your email is verified! You can now login.')
+    user = verification.user
+    user.is_active = True
+    user.save(update_fields=['is_active'])
+
+    profile, _ = Profile.objects.get_or_create(user=user)
+    profile.is_verified = True
+    profile.save(update_fields=['is_verified'])
+
+    verification.verified_at = timezone.now()
+    verification.token = ''
+    verification.save(update_fields=['verified_at', 'token'])
+
+    messages.success(request, f'Email verified! Welcome, @{user.username}. You can now sign in.')
     return redirect('login')
 
 
-@login_required
 def resend_verification(request):
-    profile, _ = Profile.objects.get_or_create(user=request.user)
-    if profile.is_verified:
-        messages.info(request, 'Your account is already verified.')
-    else:
-        _send_verification_email(request.user, request)
-        messages.success(request, 'Verification email re-sent.')
-    return redirect('my_profile')
+    if request.method == 'POST':
+        identifier = request.POST.get('email', '').strip()
+        target_user = User.objects.filter(
+            Q(email__iexact=identifier) | Q(username__iexact=identifier)
+        ).select_related('profile').first() if identifier else None
+
+        if target_user:
+            profile, _ = Profile.objects.get_or_create(user=target_user)
+            if target_user.is_active and profile.is_verified:
+                messages.info(request, 'This account is already verified. You can sign in directly.')
+            else:
+                sent_ok, _ = _send_verification_email(target_user, request)
+                if sent_ok:
+                    messages.success(
+                        request,
+                        f'A new verification link has been sent to {target_user.email}.'
+                    )
+                else:
+                    messages.error(request, 'Failed to send verification email. Please try again.')
+                return render(request, 'accounts/login.html', {'unverified_email': target_user.email})
+        else:
+            messages.info(
+                request,
+                'If an unverified account matches that email, a verification link has been sent.'
+            )
+        return redirect('login')
+
+    if request.user.is_authenticated:
+        profile, _ = Profile.objects.get_or_create(user=request.user)
+        if profile.is_verified:
+            messages.info(request, 'Your account is already verified.')
+        else:
+            _send_verification_email(request.user, request)
+            messages.success(request, 'Verification email re-sent.')
+        return redirect('my_profile')
+
+    return redirect('login')
 
 
 def login_view(request):
@@ -193,17 +293,37 @@ def login_view(request):
         return redirect('tasks')
     if request.method == 'POST':
         email_or_username = request.POST.get('email', '').strip()
-        password          = request.POST.get('password')
+        password          = request.POST.get('password', '')
 
         user = authenticate(request, username=email_or_username, password=password)
 
         if user:
+            profile, _ = Profile.objects.get_or_create(user=user)
+            if not user.is_superuser and not profile.is_verified:
+                messages.error(
+                    request,
+                    'Your email is not verified yet. Please check your inbox or resend the verification link below.'
+                )
+                return render(request, 'accounts/login.html', {'unverified_email': user.email})
+
             login(request, user)
             if user.is_superuser:
                 return redirect('/admin/')
             return redirect('tasks')
-        else:
-            messages.error(request, 'Invalid email or password.')
+
+        candidate = User.objects.filter(
+            Q(username__iexact=email_or_username) | Q(email__iexact=email_or_username)
+        ).select_related('profile').first()
+        if candidate and candidate.check_password(password):
+            profile, _ = Profile.objects.get_or_create(user=candidate)
+            if not candidate.is_active or not profile.is_verified:
+                messages.error(
+                    request,
+                    'Your email is not verified yet. Please verify your email before signing in.'
+                )
+                return render(request, 'accounts/login.html', {'unverified_email': candidate.email})
+
+        messages.error(request, 'Invalid email/username or password.')
 
     return render(request, 'accounts/login.html')
 

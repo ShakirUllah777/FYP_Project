@@ -325,6 +325,39 @@ button.ghost:hover {
   color: #991b1b;
   border: 1px solid #fca5a5;
 }
+.auth-alert.success {
+  background-color: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+.auth-alert.info {
+  background-color: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
+}
+.auth-alert.warning {
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.resend-verification-btn {
+  width: 100%;
+  background: #f0f6ff;
+  border: 1px solid #bdd0ff;
+  color: var(--blue, #1B6FFF);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.resend-verification-btn:hover {
+  background: #e1ecff;
+  border-color: var(--blue, #1B6FFF);
+}
 
 .mobile-toggle {
   display: none;

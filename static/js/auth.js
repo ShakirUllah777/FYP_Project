@@ -13,8 +13,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const confirmPasswordInput = document.getElementById('id_confirm_password');
     const matchText = document.getElementById('password-match-text');
 
-    // Auto-dismiss alert messages after 3 seconds
-    const alerts = document.querySelectorAll('.auth-alert');
+    // Auto-dismiss error alert messages after 4 seconds (keep verification/success instructions visible)
+    const alerts = document.querySelectorAll('.auth-alert.danger');
     if (alerts.length > 0) {
         setTimeout(function () {
             alerts.forEach(function (alertItem) {
@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                 }, 500);
             });
-        }, 3000);
+        }, 4000);
     }
 
     // Slide panel functionality

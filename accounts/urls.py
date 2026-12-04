@@ -5,8 +5,8 @@ urlpatterns = [
     path('register/',                   views.register,     name='register'),
     path('login/',                      views.login_view,   name='login'),
     path('logout/',                     views.logout_view,  name='logout'),
-    path('verify-email/<str:token>/',   views.verify_email,  name='verify_email'),
     path('verify-email/resend/',        views.resend_verification, name='resend_verification'),
+    path('verify-email/<str:token>/',   views.verify_email,        name='verify_email'),
 
     path('profile/',                    views.my_profile,   name='my_profile'),
     path('profile/skills/',             views.add_skills,   name='add_skills'),
