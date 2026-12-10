@@ -226,13 +226,21 @@
     </div>
   </div>
 
-  {% if messages %}
+  {% if messages or unread_notifications %}
   <div class="container mt-3">
     {% for msg in messages %}
     <div class="alert alert-{{ msg.tags }} alert-dismissible fade show rounded-3 shadow-sm border-0 mb-2"
       id="auto-alert">
       {{ msg }}
       <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+    {% for notif in unread_notifications %}
+    <div class="alert alert-info alert-dismissible fade show rounded-3 shadow-sm border-0 mb-2 d-flex align-items-center justify-content-between">
+      <a href="{% url 'chat' notif.username %}" class="text-decoration-none text-reset fw-medium">
+        <i class="bi bi-chat-dots-fill me-2 text-primary"></i>{{ notif.sender_name }} sent you a message
+      </a>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
     {% endfor %}
   </div>

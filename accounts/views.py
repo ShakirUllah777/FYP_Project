@@ -3,6 +3,7 @@ import secrets
 import unicodedata
 from datetime import timedelta
 from django.shortcuts import render, redirect, get_object_or_404
+from django.http import JsonResponse
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
@@ -357,6 +358,29 @@ def user_profile(request, username):
     })
 
 
+def _attach_custom_skills(raw_text, user):
+    """Parse comma-separated custom skill names, preventing duplicate additions."""
+    added = []
+    already_exists = []
+    seen_ids = set()
+    for part in (raw_text or '').split(','):
+        name = ' '.join(part.split())
+        if not name:
+            continue
+        skill, _ = Skill.get_or_create_ci(name, category='others')
+        if skill.id in seen_ids:
+            continue
+        seen_ids.add(skill.id)
+        _, created = UserSkill.objects.get_or_create(
+            user=user, skill=skill, defaults={'proficiency': 'beginner'}
+        )
+        if created:
+            added.append(skill)
+        else:
+            already_exists.append(skill)
+    return added, already_exists
+
+
 @login_required
 def add_skills(request):
     categories  = Skill.CATEGORY_CHOICES
@@ -368,6 +392,18 @@ def add_skills(request):
     profile, created = Profile.objects.get_or_create(user=request.user)
 
     if request.method == 'POST':
+        if request.POST.get('action') == 'add_custom_skill':
+            added, already_exists = _attach_custom_skills(
+                request.POST.get('custom_skill', ''), request.user
+            )
+            if not added and not already_exists:
+                return JsonResponse({'ok': False, 'error': 'Please enter at least one skill name.'}, status=400)
+            return JsonResponse({
+                'ok': True,
+                'added': [{'id': s.id, 'name': s.name, 'category': s.category} for s in added],
+                'already_exists': [{'id': s.id, 'name': s.name, 'category': s.category} for s in already_exists],
+            })
+
         request.user.first_name = request.POST.get('first_name', request.user.first_name)
         request.user.last_name = request.POST.get('last_name', request.user.last_name)
         request.user.save()
@@ -400,22 +436,21 @@ def add_skills(request):
         for sid in skill_ids:
             if sid and sid.isdigit():
                 skill = get_object_or_404(Skill, id=int(sid))
-                UserSkill.objects.create(
-                    user=request.user, skill=skill, proficiency='beginner'
+                UserSkill.objects.get_or_create(
+                    user=request.user, skill=skill, defaults={'proficiency': 'beginner'}
                 )
 
-        custom_skill_name = request.POST.get('custom_skill', '').strip()
-        if custom_skill_name:
-            custom_skill, _ = Skill.objects.get_or_create(
-                name=custom_skill_name,
-                defaults={'category': 'others'}
-            )
-            UserSkill.objects.get_or_create(
-                user=request.user, skill=custom_skill, defaults={'proficiency': 'beginner'}
-            )
+        added_custom, dup_custom = _attach_custom_skills(request.POST.get('custom_skill', ''), request.user)
 
-        messages.success(request, 'Profile and skills updated!')
-        return redirect('my_profile')
+        if dup_custom and not added_custom:
+            dup_names = ', '.join(s.name for s in dup_custom)
+            messages.warning(request, f'Profile saved! Already in your skills (not duplicated): {dup_names}.')
+        elif dup_custom:
+            dup_names = ', '.join(s.name for s in dup_custom)
+            messages.success(request, f'Profile and skills updated! (Skipped duplicate: {dup_names})')
+        else:
+            messages.success(request, 'Profile and skills updated!')
+        return redirect('add_skills')
 
     return render(request, 'accounts/add_skills.html', {
         'categories':      categories,

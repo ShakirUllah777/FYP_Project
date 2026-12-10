@@ -8,12 +8,32 @@
 
 {% if posts %}
   {% for post in posts %}
-  <div class="card shadow-sm mb-3">
+  <div class="card shadow-sm mb-3" style="border-left: 4px solid {% if post.post_type == 'fyp' %}var(--primary-blue){% else %}#10b981{% endif %} !important;">
     <div class="card-body">
-      <div class="d-flex justify-content-between align-items-start">
-        <div>
-          <h5 class="fw-bold mb-1">{{ post.title }}</h5>
-          <p class="text-muted mb-2">{{ post.description|truncatechars:150 }}</p>
+      <div class="d-flex justify-content-between align-items-start flex-wrap flex-md-nowrap gap-3">
+        <div class="flex-grow-1" style="min-width: 0;">
+          <a href="{% url 'post_detail' post.pk %}" class="text-decoration-none text-dark">
+            <h5 class="fw-bold mb-1">{{ post.title }}</h5>
+          </a>
+
+          <div class="text-muted mb-2" style="font-size: 0.94rem;">
+            {% if post.description|length > 150 %}
+              <span id="my-desc-short-{{ post.pk }}">
+                {{ post.description|truncatechars:150 }}
+                <a href="javascript:void(0);"
+                   onclick="toggleMyPostDesc({{ post.pk }}, true)"
+                   class="text-primary text-decoration-none fw-semibold ms-1">See more</a>
+              </span>
+              <span id="my-desc-full-{{ post.pk }}" class="d-none">
+                {{ post.description|linebreaksbr }}
+                <a href="javascript:void(0);"
+                   onclick="toggleMyPostDesc({{ post.pk }}, false)"
+                   class="text-primary text-decoration-none fw-semibold ms-1">See less</a>
+              </span>
+            {% else %}
+              {{ post.description|linebreaksbr }}
+            {% endif %}
+          </div>
 
           {% if post.skills_required.all %}
             <div class="d-flex flex-wrap gap-1 mb-2">
@@ -26,9 +46,11 @@
           <small class="text-muted">
             {{ post.created_at|timesince }} ago
             {% if post.deadline %} · Deadline: {{ post.deadline }}{% endif %}
+            {% if post.is_completed %} · <span class="badge bg-secondary">Completed</span>{% endif %}
           </small>
         </div>
-        <div class="ms-3 d-flex flex-column gap-2">
+
+        <div class="d-flex flex-column gap-2 flex-shrink-0" style="min-width: 120px;">
           {% if post.post_type == 'fyp' %}
             <span class="badge bg-primary">FYP</span>
           {% else %}
@@ -37,6 +59,11 @@
               <span class="badge bg-success-subtle text-success border border-success-subtle">{{ post.formatted_budget }}</span>
             {% endif %}
           {% endif %}
+          <button type="button"
+                  class="btn btn-outline-secondary btn-sm"
+                  onclick="openMyPostExpand({{ post.pk }})">
+            <i class="bi bi-arrows-angle-expand"></i> Expand
+          </button>
           <a href="{% url 'edit_post' post.pk %}"
              class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil"></i> Edit</a>
           <a href="{% url 'delete_post' post.pk %}" 
@@ -46,9 +73,122 @@
           </a>
         </div>
       </div>
+
+      <!-- Hidden payload for Expanded Full-Requirements Screen -->
+      <div id="my-post-payload-{{ post.pk }}" class="d-none"
+           data-title="{{ post.title }}"
+           data-type="{{ post.get_post_type_display }}"
+           data-is-fyp="{% if post.post_type == 'fyp' %}1{% else %}0{% endif %}"
+           data-budget="{{ post.formatted_budget|default:'' }}"
+           data-deadline="{{ post.deadline|default:'No deadline set' }}"
+           data-created="{{ post.created_at|timesince }} ago"
+           data-complexity="{% if post.estimated_complexity %}{{ post.get_estimated_complexity_display }}{% if post.estimated_timeline %} · {{ post.estimated_timeline }}{% endif %}{% endif %}"
+           data-edit-url="{% url 'edit_post' post.pk %}"
+           data-detail-url="{% url 'post_detail' post.pk %}">
+        <div class="payload-desc">{{ post.description|linebreaksbr }}</div>
+        <div class="payload-skills">
+          {% for skill in post.skills_required.all %}
+            <span class="badge bg-light text-dark border me-1 mb-1">{{ skill.name }}</span>
+          {% empty %}
+            <span class="text-muted small">No specific skills listed</span>
+          {% endfor %}
+        </div>
+      </div>
     </div>
   </div>
   {% endfor %}
+
+  <!-- Expanded Full Requirements Modal -->
+  <div class="modal fade" id="myPostExpandModal" tabindex="-1" aria-labelledby="myPostExpandTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+        <div class="modal-header border-bottom px-4 py-3">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span id="expandTypeBadge" class="badge bg-primary">FYP</span>
+            <span id="expandBudgetBadge" class="badge bg-success-subtle text-success border border-success-subtle d-none"></span>
+            <h5 class="modal-title fw-bold mb-0" id="myPostExpandTitle"></h5>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="text-muted small mb-3" id="expandMeta"></div>
+
+          <div id="expandComplexityBox" class="alert alert-light border small mb-3 d-none">
+            <i class="bi bi-robot me-1"></i><strong>AI Scope Estimate:</strong>
+            <span id="expandComplexityText"></span>
+          </div>
+
+          <h6 class="fw-bold text-dark mb-2">Full Requirements</h6>
+          <div id="expandDescription" class="p-3 rounded-3 bg-light border text-dark mb-4" style="line-height: 1.65;"></div>
+
+          <h6 class="fw-bold text-dark mb-2">Skills Required</h6>
+          <div id="expandSkills" class="d-flex flex-wrap gap-1"></div>
+        </div>
+        <div class="modal-footer border-top px-4 py-3 d-flex justify-content-between">
+          <a id="expandDetailLink" href="#" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+            <i class="bi bi-box-arrow-up-right me-1"></i>Open Post Page
+          </a>
+          <div class="d-flex gap-2">
+            <a id="expandEditLink" href="#" class="btn btn-primary btn-sm rounded-pill px-3">
+              <i class="bi bi-pencil me-1"></i>Edit Post
+            </a>
+            <button type="button" class="btn btn-light btn-sm rounded-pill px-3 border" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleMyPostDesc(postId, expand) {
+      const shortEl = document.getElementById('my-desc-short-' + postId);
+      const fullEl  = document.getElementById('my-desc-full-' + postId);
+      if (!shortEl || !fullEl) return;
+      shortEl.classList.toggle('d-none', expand);
+      fullEl.classList.toggle('d-none', !expand);
+    }
+
+    function openMyPostExpand(postId) {
+      const payload = document.getElementById('my-post-payload-' + postId);
+      const modalEl = document.getElementById('myPostExpandModal');
+      if (!payload || !modalEl) return;
+
+      document.getElementById('myPostExpandTitle').textContent = payload.dataset.title || '';
+
+      const typeBadge = document.getElementById('expandTypeBadge');
+      typeBadge.textContent = payload.dataset.type || '';
+      typeBadge.className = payload.dataset.isFyp === '1' ? 'badge bg-primary' : 'badge bg-success';
+
+      const budgetBadge = document.getElementById('expandBudgetBadge');
+      if (payload.dataset.budget) {
+        budgetBadge.textContent = payload.dataset.budget;
+        budgetBadge.classList.remove('d-none');
+      } else {
+        budgetBadge.classList.add('d-none');
+      }
+
+      document.getElementById('expandMeta').textContent =
+        'Posted ' + payload.dataset.created + ' · Deadline: ' + payload.dataset.deadline;
+
+      const compBox = document.getElementById('expandComplexityBox');
+      if (payload.dataset.complexity) {
+        document.getElementById('expandComplexityText').textContent = payload.dataset.complexity;
+        compBox.classList.remove('d-none');
+      } else {
+        compBox.classList.add('d-none');
+      }
+
+      document.getElementById('expandDescription').innerHTML =
+        payload.querySelector('.payload-desc').innerHTML;
+      document.getElementById('expandSkills').innerHTML =
+        payload.querySelector('.payload-skills').innerHTML;
+
+      document.getElementById('expandEditLink').href = payload.dataset.editUrl || '#';
+      document.getElementById('expandDetailLink').href = payload.dataset.detailUrl || '#';
+
+      bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+  </script>
 {% else %}
   <div class="text-center py-5 text-muted">
     <h5>You have no posts yet.</h5>

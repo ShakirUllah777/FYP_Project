@@ -174,7 +174,7 @@ FALLBACK_CHAT_RESPONSES = {
     'skill proficiency': 'When you add skills manually or via the Resume Extractor, you can set (or the AI will guess) a proficiency level - Beginner, Intermediate, or Advanced - based on how often it appears and the experience context in your resume.',
     'what is department field': 'Department is your academic department, such as IT, CS, DS, SE, or EE - it shows on your profile.',
     'what is program field': 'Program is your degree program, such as BSSE, BSCS, BSDS, or BSIT - it appears on your profile card.',
-    'what is semester field': 'Semester shows which semester (1 through 7) you are currently in, so teammates know where you are in your degree.',
+    'what is semester field': 'Semester shows which semester (1 through 8) you are currently in, so teammates know where you are in your degree.',
     'what is batch field': 'Batch is your cohort label, like "Fall 2022" or "Spring 2023" - it helps other students find classmates from their own intake.',
     'what is looking for field': 'The "Looking For" field on your profile lets others know whether you want an FYP Partner, Paid Task work, or Both, helping match the right opportunities to you.',
     'what is availability field': 'Availability shows how many hours a week you can commit - under 5, 5 to 10, 10 to 20, or 20+ hours - so teammates know your bandwidth.',

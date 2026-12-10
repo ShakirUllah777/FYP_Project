@@ -40,16 +40,15 @@ class PostForm(forms.ModelForm):
             resolved_ids = []
             for val in skill_vals:
                 if val:
-                    val_str = str(val).strip()
+                    val_str = ' '.join(str(val).split())
                     if val_str.isdigit():
-                        resolved_ids.append(val_str)
+                        sid = val_str
                     else:
-                        # Auto-create missing custom skill typed by user
-                        skill_obj, _ = Skill.objects.get_or_create(
-                            name=val_str,
-                            defaults={'category': 'others'}
-                        )
-                        resolved_ids.append(str(skill_obj.id))
+                        # Reuse existing skill case-insensitively or create a new one
+                        skill_obj, _ = Skill.get_or_create_ci(val_str, category='others')
+                        sid = str(skill_obj.id)
+                    if sid not in resolved_ids:
+                        resolved_ids.append(sid)
 
             # Refresh queryset so newly created skills pass validation
             self.fields['skills_required'].queryset = Skill.objects.all().order_by('name')

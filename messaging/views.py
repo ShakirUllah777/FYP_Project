@@ -47,7 +47,7 @@ def chat(request, username):
 
     return render(request, 'messaging/chat.html', {
         'other_user':     other_user,
-        'messages':       messages_qs,
+        'chat_messages':  messages_qs,
         'other_profile':  other_profile,
         'is_blocked':     is_blocked,
         'has_blocked_me': has_blocked_me,
@@ -77,6 +77,8 @@ def send_message(request):
                 content=content,
                 attachment=attachment,
             )
+            receiver_name = f"{receiver.first_name} {receiver.last_name}".strip() or receiver.username
+            messages.success(request, f'Message sent to {receiver_name}.')
         return redirect('chat', username=receiver_username)
     return redirect('inbox')
 

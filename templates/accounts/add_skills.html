@@ -5,7 +5,12 @@
   <div class="col-md-8">
     <div class="card shadow-sm">
       <div class="card-body p-5">
-        <h3 class="fw-bold text-dark mb-4 border-bottom pb-3" style="font-size: 1.5rem;">Edit Profile & Skills</h3>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 border-bottom pb-3">
+          <h3 class="fw-bold text-dark mb-0" style="font-size: 1.5rem;">Edit Profile &amp; Skills</h3>
+          <a href="{% url 'my_profile' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i>Back to Profile
+          </a>
+        </div>
         <form method="POST" enctype="multipart/form-data">
           {% csrf_token %}
 
@@ -102,8 +107,14 @@
 
           <div class="card bg-light border-0 p-3 mb-4 rounded-3 shadow-sm">
             <label class="form-label fw-bold text-dark mb-1"><i class="bi bi-plus-circle-fill text-primary me-1"></i> Add Custom Missing Skill</label>
-            <input type="text" name="custom_skill" class="form-control" placeholder="e.g. Quantum Computing, Web3, Solana, Bioinformatics...">
-            <div class="form-text text-muted" style="font-size:0.8rem;">Don't see your specific skill in the domain list below? Type it here and save to add it instantly to your profile!</div>
+            <div class="input-group">
+              <input type="text" id="customSkillInput" name="custom_skill" class="form-control" placeholder="e.g. Quantum Computing, Web3, Solana, Bioinformatics...">
+              <button type="button" id="addCustomSkillBtn" class="btn btn-primary px-3 text-nowrap">
+                <i class="bi bi-plus-lg me-1"></i>Add Skill
+              </button>
+            </div>
+            <div class="form-text text-muted" style="font-size:0.8rem;">Type a skill (or comma-separated skills) and click <strong>Add Skill</strong> to add it immediately without leaving this page.</div>
+            <div id="customSkillFeedback" class="small mt-2" style="display:none;"></div>
           </div>
 
           <div class="accordion" id="skillsAccordion">
@@ -139,10 +150,135 @@
             {% endfor %}
           </div>
 
-          <button type="submit" class="btn btn-primary w-100 mt-4 rounded-pill fw-medium py-2">Save Profile & Skills</button>
+          <div class="d-flex flex-column flex-sm-row gap-2 mt-4">
+            <button type="submit" class="btn btn-primary flex-grow-1 rounded-pill fw-medium py-2">Save Profile &amp; Skills</button>
+            <a href="{% url 'my_profile' %}" class="btn btn-outline-secondary rounded-pill fw-medium py-2 px-4 text-nowrap">Back to Profile</a>
+          </div>
         </form>
       </div>
     </div>
   </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const input = document.getElementById('customSkillInput');
+  const addBtn = document.getElementById('addCustomSkillBtn');
+  const feedback = document.getElementById('customSkillFeedback');
+  const csrfInput = document.querySelector('input[name="csrfmiddlewaretoken"]');
+
+  if (!input || !addBtn) return;
+
+  async function addCustomSkill() {
+    const val = input.value.trim();
+    if (!val) {
+      feedback.className = 'small mt-2 text-danger';
+      feedback.textContent = 'Please type a skill name first.';
+      feedback.style.display = 'block';
+      input.focus();
+      return;
+    }
+
+    addBtn.disabled = true;
+    const prevHtml = addBtn.innerHTML;
+    addBtn.innerHTML = 'Adding...';
+
+    try {
+      const body = new URLSearchParams();
+      body.append('action', 'add_custom_skill');
+      body.append('custom_skill', val);
+
+      const res = await fetch(window.location.href, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'X-CSRFToken': csrfInput ? csrfInput.value : ''
+        },
+        body: body.toString()
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        feedback.className = 'small mt-2 text-danger';
+        feedback.textContent = (data && data.error) || 'Could not add skill.';
+        feedback.style.display = 'block';
+      } else {
+        const addedNames = [];
+        const dupNames = [];
+        (data.added || []).forEach(function (skill) {
+          addedNames.push(skill.name);
+          const existingCheckbox = document.getElementById('skill_' + skill.id);
+          if (existingCheckbox) {
+            existingCheckbox.checked = true;
+          } else {
+            const container = document.querySelector('#cat_' + skill.category + ' .accordion-body')
+              || document.querySelector('#cat_others .accordion-body');
+            if (container) {
+              const row = document.createElement('div');
+              row.className = 'form-check mb-2';
+              const cb = document.createElement('input');
+              cb.type = 'checkbox';
+              cb.className = 'form-check-input';
+              cb.name = 'skills';
+              cb.value = String(skill.id);
+              cb.id = 'skill_' + skill.id;
+              cb.checked = true;
+              const lbl = document.createElement('label');
+              lbl.className = 'form-check-label cursor-pointer';
+              lbl.htmlFor = cb.id;
+              lbl.textContent = skill.name;
+              row.appendChild(cb);
+              row.appendChild(lbl);
+              container.appendChild(row);
+            }
+          }
+        });
+        (data.already_exists || []).forEach(function (skill) {
+          dupNames.push(skill.name);
+          const existingCheckbox = document.getElementById('skill_' + skill.id);
+          if (existingCheckbox) {
+            existingCheckbox.checked = true;
+          }
+        });
+
+        input.value = '';
+        feedback.replaceChildren();
+        const icon = document.createElement('i');
+        if (addedNames.length > 0) {
+          feedback.className = 'small mt-2 text-success fw-medium';
+          icon.className = 'bi bi-check-circle-fill me-1';
+          feedback.appendChild(icon);
+          let msg = 'Added: ' + addedNames.join(', ');
+          if (dupNames.length > 0) {
+            msg += ' (Already in your skills: ' + dupNames.join(', ') + ')';
+          }
+          feedback.appendChild(document.createTextNode(msg));
+        } else {
+          feedback.className = 'small mt-2 text-warning fw-medium';
+          icon.className = 'bi bi-exclamation-circle-fill me-1';
+          feedback.appendChild(icon);
+          feedback.appendChild(document.createTextNode('Already in your skills: ' + dupNames.join(', ')));
+        }
+        feedback.style.display = 'block';
+        input.focus();
+      }
+    } catch (e) {
+      feedback.className = 'small mt-2 text-danger';
+      feedback.textContent = 'Something went wrong. Please try again.';
+      feedback.style.display = 'block';
+    } finally {
+      addBtn.disabled = false;
+      addBtn.innerHTML = prevHtml;
+    }
+  }
+
+  addBtn.addEventListener('click', addCustomSkill);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addCustomSkill();
+    }
+  });
+});
+</script>
 {% endblock %}

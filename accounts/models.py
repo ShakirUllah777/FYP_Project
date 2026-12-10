@@ -8,7 +8,7 @@ from django.utils import timezone
 class Profile(models.Model):
     DEPARTMENT_CHOICES = [('IT', 'IT'), ('CS', 'CS'), ('DS', 'DS'), ('SE', 'SE'), ('EE', 'EE')]
     PROGRAM_CHOICES    = [('BSSE', 'BSSE'), ('BSCS', 'BSCS'), ('BSDS', 'BSDS'), ('BSIT', 'BSIT')]
-    SEMESTER_CHOICES   = [(i, f'Semester {i}') for i in range(1, 8)]
+    SEMESTER_CHOICES   = [(i, f'Semester {i}') for i in range(1, 9)]
     LOOKING_FOR        = [('fyp', 'FYP Partner'), ('paid', 'Paid Task'), ('both', 'Both')]
     AVAILABILITY       = [('5', '<5 hrs/week'), ('5-10', '5–10 hrs/week'), ('10-20', '10–20 hrs/week'), ('20+', '20+ hrs/week')]
 
@@ -84,7 +84,10 @@ class SavedSearch(models.Model):
 
     def matching_posts(self):
         from posts.models import Post
-        qs = Post.objects.exclude(author=self.user)
+        today = timezone.localdate()
+        qs = Post.objects.exclude(author=self.user).filter(
+            models.Q(deadline__isnull=True) | models.Q(deadline__gte=today)
+        )
         if self.skill:
             qs = qs.filter(skills_required__name=self.skill)
         if self.post_type:
@@ -109,6 +112,22 @@ class Skill(models.Model):
 
     class Meta:
         db_table = 'core_skill'
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        normalized = ' '.join((self.name or '').split())
+        self.name = normalized
+        if normalized and Skill.objects.filter(name__iexact=normalized).exclude(pk=self.pk).exists():
+            raise ValidationError({'name': f'Skill "{normalized}" already exists.'})
+
+    @classmethod
+    def get_or_create_ci(cls, name, category='others'):
+        """Case-insensitive, whitespace-normalized Skill lookup/create."""
+        normalized = ' '.join((name or '').split())[:100]
+        existing = cls.objects.filter(name__iexact=normalized).first()
+        if existing:
+            return existing, False
+        return cls.objects.create(name=normalized, category=category), True
 
     def __str__(self):
         return self.name

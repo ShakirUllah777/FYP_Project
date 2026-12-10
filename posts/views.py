@@ -2,6 +2,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.db.models import Q
+from django.utils import timezone
 
 from .models import Post, Bookmark
 from .forms import PostForm
@@ -28,7 +29,14 @@ def _match_score(post, user_skill_ids, user_skill_prof):
 
 @login_required
 def tasks(request):
-    posts        = Post.objects.exclude(author=request.user).select_related('author__profile').prefetch_related('skills_required')
+    today        = timezone.localdate()
+    posts        = (
+        Post.objects
+        .exclude(author=request.user)
+        .filter(Q(deadline__isnull=True) | Q(deadline__gte=today))
+        .select_related('author__profile')
+        .prefetch_related('skills_required')
+    )
     skill_filter = request.GET.get('skill')
     type_filter  = request.GET.get('type')
     sort_by      = request.GET.get('sort', 'recent')
@@ -72,9 +80,12 @@ def post_detail(request, pk):
     match_score = _match_score(post, user_skill_ids, user_skill_prof) if post.author_id != request.user.id else None
 
     # --- Similar projects (feature #9) ---
+    today = timezone.localdate()
     similar_posts = Post.objects.filter(
         post_type=post.post_type
     ).exclude(pk=post.pk).filter(
+        Q(deadline__isnull=True) | Q(deadline__gte=today)
+    ).filter(
         Q(skills_required__in=post.skills_required.all())
     ).distinct()[:3]
 
@@ -133,6 +144,7 @@ def add_post(request):
                     )
 
             messages.success(request, 'Post created successfully!')
+            return redirect('my_posts')
         else:
             for field, errors in form.errors.items():
                 for error in errors:
@@ -177,7 +189,7 @@ def toggle_complete(request, pk):
 
 @login_required
 def my_posts(request):
-    posts = Post.objects.filter(author=request.user)
+    posts = Post.objects.filter(author=request.user).prefetch_related('skills_required')
     return render(request, 'posts/my_posts.html', {'posts': posts})
 
 

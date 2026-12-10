@@ -46,8 +46,8 @@
       <div class="card-body p-3"
            id="chat-box"
            style="height: clamp(340px, 60vh, 520px); overflow-y:auto;">
-        {% if messages %}
-          {% for msg in messages %}
+        {% if chat_messages %}
+          {% for msg in chat_messages %}
             {% if msg.sender == request.user %}
               <!-- Sent -->
               <div class="d-flex justify-content-end mb-2">
